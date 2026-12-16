@@ -12,8 +12,6 @@ const details = `
   <li>Notice Period: <b>60 days</b> (Negotiable)</li>
   <li>Current Location: <b>Bengaluru</b></li>
   <li>Reason for Job Change: <b>Upgrade skills and learn new technologies with proper career growth</b></li>
-  <li>LinkedIn: <a href="https://www.linkedin.com/in/yogesh-thammaiah-21057b1a1">linkedin.com/in/yogesh-thammaiah-21057b1a1</a> </li>
-  <li>Portfolio: <a href="https://yogeshat.vercel.app/">yogeshat.vercel.app</a></li>
 </ul>
 
 <p>
@@ -25,7 +23,8 @@ const details = `
   Kind regards,<br>
   <b>Yogesh A.T.</b><br>
   9482235245<br>
- 
+  LinkedIn: <a href="https://www.linkedin.com/in/yogesh-thammaiah-21057b1a1">linkedin.com/in/yogesh-thammaiah-21057b1a1</a><br>
+  Portfolio: <a href="https://yogeshat.vercel.app/">yogeshat.vercel.app</a>
 </p>
 `;
 

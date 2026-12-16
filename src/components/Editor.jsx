@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import useMediaQuery from "../useMediaQuery.js";
 
 // Building blocks that can be dragged into the email body (or clicked to insert at the cursor)
 export const BLOCKS = [
@@ -37,6 +38,13 @@ export default function Editor({ value, onChange }) {
   const ta = useRef(null);
   const [over, setOver] = useState(false);
   const [view, setView] = useState("split"); // split | html | preview
+  const isPhone = useMediaQuery("(max-width: 720px)");
+  const isTouch = useMediaQuery("(pointer: coarse)");
+  // Phones have no room for side by side: show Edit / Preview tabs instead
+  const shown = isPhone && view === "split" ? "html" : view;
+  const views = isPhone
+    ? [["html", "Edit"], ["preview", "Preview"]]
+    : [["split", "Side by side"], ["html", "HTML"], ["preview", "Preview"]];
 
   function replaceSelection(make) {
     const el = ta.current;
@@ -75,7 +83,11 @@ export default function Editor({ value, onChange }) {
   return (
     <div className="editor">
       <aside className="palette" aria-label="Email blocks">
-        <p className="palette-hint">Drag a block into the email, or click to add it at the cursor.</p>
+        <p className="palette-hint">
+          {isTouch
+            ? "Tap a block to add it where your cursor is in the email."
+            : "Drag a block into the email, or click to add it at the cursor."}
+        </p>
         <ul>
           {BLOCKS.map((b) => (
             <li key={b.name}>
@@ -111,17 +123,13 @@ export default function Editor({ value, onChange }) {
             </button>
           </div>
           <div className="tool-group seg" role="tablist" aria-label="Editor view">
-            {[
-              ["split", "Side by side"],
-              ["html", "HTML"],
-              ["preview", "Preview"],
-            ].map(([k, label]) => (
+            {views.map(([k, label]) => (
               <button
                 key={k}
                 type="button"
                 role="tab"
-                aria-selected={view === k}
-                className={view === k ? "on" : ""}
+                aria-selected={shown === k}
+                className={shown === k ? "on" : ""}
                 onClick={() => setView(k)}
               >
                 {label}
@@ -130,8 +138,8 @@ export default function Editor({ value, onChange }) {
           </div>
         </div>
 
-        <div className={`panes ${view}`}>
-          {view !== "preview" && (
+        <div className={`panes ${shown}`}>
+          {shown !== "preview" && (
             <textarea
               ref={ta}
               className={`code ${over ? "drop-over" : ""}`}
@@ -144,7 +152,7 @@ export default function Editor({ value, onChange }) {
               aria-label="Email body HTML"
             />
           )}
-          {view !== "html" && (
+          {shown !== "html" && (
             <iframe
               className="preview"
               title="Email preview"

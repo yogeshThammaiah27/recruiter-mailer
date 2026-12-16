@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_TEMPLATES } from "./templates.js";
 import { api } from "./api.js";
 import Editor from "./components/Editor.jsx";
@@ -57,12 +57,17 @@ export default function App() {
   const [resume, setResume] = useState(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
+  const resultRef = useRef(null);
 
   const current = templates[category] ?? Object.values(templates)[0];
 
   useEffect(() => {
     save({ templates, category, senderName, senderEmail, sendSeparately });
   }, [templates, category, senderName, senderEmail, sendSeparately]);
+
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [result]);
 
   const recipients = useMemo(() => parseEmails(recipientsText), [recipientsText]);
   const ccList = useMemo(() => parseEmails(cc), [cc]);
@@ -136,7 +141,10 @@ export default function App() {
           attachment: resume ? { filename: resume.name, contentBase64: await fileToBase64(resume) } : null,
         },
       });
-      setResult(data);
+      // Clear the To box after sending. Addresses that failed stay so you can retry them.
+      const failed = data.results.filter((r) => !r.ok).flatMap((r) => r.to);
+      setRecipientsText(failed.join(", "));
+      setResult({ ...data, keptFailed: failed.length });
     } catch (err) {
       setResult({ error: err.message });
     } finally {
@@ -276,11 +284,13 @@ export default function App() {
             </label>
           </section>
 
-          <button className="btn primary send" disabled={sending} onClick={send}>
-            {sending ? "Sending…" : recipients.length ? `Send to ${recipients.length} recruiter${recipients.length > 1 ? "s" : ""}` : "Send"}
-          </button>
+          <div className="send-bar">
+            <button className="btn primary send" disabled={sending} onClick={send}>
+              {sending ? "Sending…" : recipients.length ? `Send to ${recipients.length} recruiter${recipients.length > 1 ? "s" : ""}` : "Send"}
+            </button>
+          </div>
           {result && (
-            <section className={`panel result ${result.error ? "err" : "ok"}`} role="status">
+            <section ref={resultRef} className={`panel result ${result.error ? "err" : "ok"}`} role="status">
               {result.error ? (
                 <p>{result.error}</p>
               ) : (
@@ -295,6 +305,11 @@ export default function App() {
                       </li>
                     ))}
                   </ul>
+                  <p className="result-note">
+                    {result.keptFailed
+                      ? `The ${result.keptFailed} address${result.keptFailed > 1 ? "es" : ""} that failed ${result.keptFailed > 1 ? "are" : "is"} still in the To box so you can try again.`
+                      : "The To box is cleared and ready for the next recruiters."}
+                  </p>
                 </>
               )}
             </section>
